@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SlicePilot · 模型回归诊断</title>
+  <style>*{box-sizing:border-box}
+:root{--bg:#f4f6f5;--ink:#182e2c;--muted:#637876;--border:#dfe6e3;--green:#087461;--red:#c04732;--tint:#eef7f3}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+a{color:var(--green);text-decoration:none}
+button,.button{display:inline-flex;align-items:center;justify-content:center;background:white;border:1px solid #cddad6;border-radius:8px;font:inherit;color:var(--ink);padding:9px 16px;cursor:pointer;font-weight:550}
+button:hover,.button:hover{border-color:var(--green);background:var(--tint)}
+button:disabled{opacity:.55;cursor:progress}
+:focus-visible{outline:3px solid #379988;outline-offset:2px}
+.primary{background:#125e50;color:white;border-color:#125e50}
+.primary:hover{background:#104b40}
+.wrap{width:min(1190px,92%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar,.brand,.heading,.buttons,.title,.online{display:flex;align-items:center;gap:10px}
+.bar{height:68px;gap:20px}
+.brand{font-size:22px;letter-spacing:-.9px;font-weight:720}
+.divider{height:18px;border-right:1px solid #d7dfdc}
+.subbrand,.online,.api,.pair,.hint,small,footer,.foot,#observed,.labels{color:var(--muted)}
+.online,.api{font-size:13px}
+.online{margin-left:auto;gap:7px}
+.online i{height:7px;width:7px;background:#239674;border-radius:50%;box-shadow:0 0 0 4px #ecf8f1}
+.heading,.title{justify-content:space-between}
+.heading{padding:34px 0 26px;flex-wrap:wrap}
+.heading>div{min-width:0}
+.eyebrow{font:600 11px/1.5 Consolas,monospace;color:var(--green);letter-spacing:1.2px}
+h1{font-size:30px;letter-spacing:-1px;margin:3px 0}
+.pair{font-size:13px;overflow-wrap:anywhere}
+.buttons{flex-wrap:wrap}
+#metrics,.box{border:1px solid var(--border);background:#fff;border-radius:14px;box-shadow:0 2px 4px #173d3303;overflow:hidden}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:20px;padding:22px 0}
+.metric{padding:0 26px;border-left:1px solid var(--border);font-size:13px}
+.metric:first-child{border:none}
+.metric b{display:block;font-size:34px;line-height:1.4;letter-spacing:-1px;font-weight:620}
+small{display:block;font-size:12px;font-weight:400}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(310px,1fr);gap:20px}
+.box{margin-bottom:20px}
+.title{padding:21px 24px 16px}
+h2{font-size:17px;margin:0;font-weight:650}
+.hint,.foot,#observed{font-size:12px}
+.row{display:grid;grid-template-columns:1.3fr .66fr .66fr 2.7fr .78fr;gap:10px;text-align:right;align-items:center;padding:13px 24px;width:100%;border-radius:0;border:none}
+.row>:first-child{text-align:left;overflow-wrap:anywhere}
+.labels{font-size:12px;background:#f8faf9;padding-block:9px}
+.scale{display:flex;justify-content:space-between;padding:0 3%;font-size:11px}
+.task{border-bottom:1px solid #edf1ef;font-weight:500;font-size:14px}
+.task[aria-pressed=true]{background:#eff7f4;box-shadow:inset 3px 0 0 var(--green)}
+.task small{margin-top:2px;font-size:11px}
+.plot{position:relative;height:42px;background:linear-gradient(to right,transparent calc(50% - .5px),#afbfba calc(50% - .5px),#afbfba calc(50% + .5px),transparent calc(50% + .5px))}
+.line,.dot{position:absolute;top:50%;background:currentColor}
+.line{height:3px;transform:translateY(-50%);opacity:.58}
+.line:before,.line:after{position:absolute;content:"";height:10px;top:-3px;width:2px;background:currentColor}
+.line:before{left:0}.line:after{right:0}
+.dot{width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px white}
+.foot{padding:15px 24px}
+.insight{background:#f8fcf9;border-color:#cedfd6;padding-bottom:22px}
+.insight .title{padding-bottom:10px}
+.insight p{margin:0 24px 18px;font-size:15px;line-height:1.9;overflow-wrap:anywhere}
+.insight .buttons{padding:0 24px}
+.insight button{flex:1;font-size:13px;padding:9px 5px}
+#pending,.tag{color:#875310;background:#fff1da;padding:3px 9px;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+.tag{background:var(--tint);color:var(--green)}
+ol{list-style:none;margin:0 25px 20px;padding:0}
+li{position:relative;margin-left:5px;border-left:1px solid #d5e6df;padding:0 0 13px 20px;font-size:13px;overflow-wrap:anywhere}
+li:last-child{border-color:transparent;padding-bottom:0}
+li:before{content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;background:#3c937f;border-radius:50%;box-shadow:0 0 0 3px #fff}
+li span{font:12px Consolas,monospace;color:var(--green)}
+#observed{padding:0 24px 16px}
+.case{display:grid;grid-template-columns:1.2fr repeat(3,1fr);gap:12px;padding:13px 24px;border-top:1px solid #edf1ef;overflow-wrap:anywhere}
+.case span{white-space:pre-wrap}
+.case span:empty:before{content:"（空白）";color:var(--muted)}
+#cases p{margin:0 24px 24px}
+footer{padding:8px 0 32px;font-size:12px}
+dialog{width:min(480px,94%);padding:25px;border:1px solid var(--border);border-radius:16px;color:var(--ink)}
+dialog::backdrop{background:#172c2b63}
+dialog .title{padding:0}
+dialog p{color:var(--muted);font-size:13px}
+.close{font-size:22px;padding:0 10px;border:none}
+label{display:block;font-weight:600;margin:16px 0}
+input{display:block;width:100%;margin-top:5px;padding:12px;border:1px dashed #9fbbb0;border-radius:8px;background:#f7fbf9}
+.error{color:var(--red);background:#fff1ec;padding:12px;border-radius:8px}
+#submit{width:100%;margin-top:8px}
+@media(max-width:920px){.grid{display:block}.metric{padding:0 14px}.metric b{font-size:28px}#metrics{grid-template-columns:repeat(2,1fr);row-gap:16px}.metric:nth-child(3){border:none}.heading{padding:22px 0}.bar{gap:12px}.subbrand,.divider{display:none}}
+@media(max-width:560px){.wrap{width:94%}.bar{height:58px}.api{display:none}.metric{padding:0 10px}.metric small,.hint{font-size:10px}.row{padding:10px 9px;gap:4px;font-size:12px;grid-template-columns:1.3fr .8fr .8fr 1.5fr .94fr}.row small{font-size:10px}.title{padding:18px 14px 12px}.foot,#observed{padding:12px 14px}.case{grid-template-columns:1fr 1fr;padding:14px}.buttons{gap:6px}button,.button{padding:8px 11px;font-size:13px}}
+</style>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#133c38"/>
+      <path d="M6 14 20 7l10 5-14 7z" fill="#aff0bd"/>
+      <path d="m6 20 5-2.5 5 2.5 9-4.5 5 2.5-14 7z" fill="#62cab1"/>
+      <path d="m6 26 5-2.5 5 2.5 9-4.5 5 2.5-14 7z" fill="#fff"/>
+    </svg>SlicePilot</div>
+    <span class="divider"></span><span class="subbrand">评测工作台</span>
+    <span class="online"><i></i>本地离线模式</span>
+    <a class="api" href="/docs" target="_blank" rel="noopener">API 文档 ↗</a>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><div class="eyebrow" id="source">SYNTHETIC DEMO · 合成示例</div>
+        <h1>模型回归诊断</h1><div class="pair" id="pair">正在配对样本…</div></div>
+      <div class="buttons">
+        <button id="reset" hidden>返回示例</button>
+        <a class="button" id="export" hidden>↓ 导出报告</a>
+        <button class="primary" id="open">＋ 导入评测</button>
+      </div>
+    </div>
+    <p class="error" role="alert" id="error" hidden></p>
+    <div id="results" hidden>
+      <div id="metrics"></div>
+      <div class="grid">
+        <div>
+          <section class="box chart"><div class="title"><h2>分任务变化</h2>
+            <span class="hint">● 配对均差　 ━ 95% 区间</span></div>
+            <div class="row labels"><span>任务 / 样本</span><span>基线</span><span>候选</span>
+              <span class="scale"><span id="left"></span><span>0</span><span id="right"></span></span>
+              <span>变化 ↓</span></div><div id="tasks"></div>
+            <div class="foot" id="method"></div>
+          </section>
+          <section class="box evidence"><div class="title"><h2>失分样本</h2><span class="tag" id="task"></span></div>
+            <div id="observed"></div><div id="cases"></div>
+          </section>
+        </div>
+        <aside>
+          <section class="box insight"><div class="title"><h2>诊断结论</h2><span id="pending"></span></div>
+            <p id="summary"></p>
+            <div class="buttons" id="review"><button data-review="acknowledge">确认已阅</button>
+              <button class="primary" data-review="investigate">标记需排查</button></div>
+          </section>
+          <section class="box trail"><div class="title"><h2>执行轨迹</h2><span class="hint" id="steps"></span></div>
+            <ol id="trace"></ol>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <footer>SlicePilot　/　按题等权，百分制。切片结果用于定位问题，不能单独证明训练方法的因果效应。</footer>
+  </main>
+  <dialog id="import">
+    <form id="upload">
+      <div class="title"><h2>导入两次评测</h2><button type="button" class="close" aria-label="关闭" id="close">×</button></div>
+      <p>选择 UTF-8 编码的 JSON 或 JSONL 文件。每个文件最多 4 MiB，样本按 id 配对。</p>
+      <label>基线模型<input required type="file" accept=".json,.jsonl" id="baseline"></label>
+      <label>候选模型<input required type="file" accept=".json,.jsonl" id="candidate"></label>
+      <p>每条记录须有 id 和 0 到 1 的 score 或布尔值 correct。可提供 task、group、answer、prediction。</p>
+      <p><a href="/api/example/baseline">下载基线示例 ↓</a>　<a href="/api/example/candidate">下载候选示例 ↓</a></p>
+      <p class="error" role="alert" id="upload-error" hidden></p>
+      <button id="submit" class="primary">运行诊断 →</button>
+    </form>
+  </dialog>
+<script type="application/json" id="sample-data">{"run": {"mode": "offline", "stats": {"overall": {"n": 240, "groups": 80, "before": 70.833, "after": 77.917, "delta": 7.083, "interval": [-0.417, 15.01], "status": "ok", "lost": 28, "gained": 45}, "tasks": [{"ref": "T03", "name": "摘要核对", "n": 60, "groups": 20, "before": 88.333, "after": 61.667, "delta": -26.667, "interval": [-40.0, -15.0], "status": "alert", "lost": 18, "gained": 2}, {"ref": "T01", "name": "分类识别", "n": 60, "groups": 20, "before": 80.0, "after": 81.667, "delta": 1.667, "interval": [-8.333, 11.667], "status": "ok", "lost": 5, "gained": 6}, {"ref": "T04", "name": "数值推理", "n": 60, "groups": 20, "before": 65.0, "after": 80.0, "delta": 15.0, "interval": [1.667, 26.667], "status": "ok", "lost": 3, "gained": 12}, {"ref": "T02", "name": "字段抽取", "n": 60, "groups": 20, "before": 50.0, "after": 88.333, "delta": 38.333, "interval": [26.667, 50.0], "status": "ok", "lost": 2, "gained": 25}], "settings": {"draws": 2000, "seed": 42, "min_groups": 8, "drop_limit": 5.0}}, "trace": [{"node": "align", "text": "已对齐 240 对样本"}, {"node": "scan", "text": "计算总体与 4 个任务的配对差值"}, {"node": "cases", "source": "offline", "text": "摘要核对 · 抽取 3 组失分案例"}, {"node": "symptoms", "source": "offline", "text": "摘要核对 · 检查 18 条已提供的候选输出"}, {"node": "cases", "source": "offline", "text": "分类识别 · 抽取 3 组失分案例"}, {"node": "cases", "source": "offline", "text": "数值推理 · 抽取 3 组失分案例"}, {"node": "cases", "source": "offline", "text": "字段抽取 · 抽取 2 组失分案例"}, {"node": "report", "text": "汇总证据，等待人工复核"}], "findings": [{"tool": "cases", "target": "T03", "source": "offline", "result": [{"id": "SUM-003", "group": "SUM-doc-00", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "3季度", "baseline": "3季度", "candidate": "4季度"}, {"id": "SUM-004", "group": "SUM-doc-01", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "4季度", "baseline": "4季度", "candidate": "1季度"}, {"id": "SUM-010", "group": "SUM-doc-03", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "2季度", "baseline": "2季度", "candidate": "3季度"}]}, {"tool": "symptoms", "target": "T03", "source": "offline", "result": {"lost": 18, "provided": 18, "comparable": 18, "blank": 0, "unchanged": 0}}, {"tool": "cases", "target": "T01", "source": "offline", "result": [{"id": "CLS-001", "group": "CLS-doc-00", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "22类", "baseline": "22类", "candidate": "23类"}, {"id": "CLS-004", "group": "CLS-doc-01", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "38类", "baseline": "38类", "candidate": "39类"}, {"id": "CLS-021", "group": "CLS-doc-06", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "58类", "baseline": "58类", "candidate": "59类"}]}, {"tool": "cases", "target": "T04", "source": "offline", "result": [{"id": "NUM-009", "group": "NUM-doc-02", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "80%", "baseline": "80%", "candidate": "81%"}, {"id": "NUM-045", "group": "NUM-doc-14", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "80%", "baseline": "80%", "candidate": "81%"}, {"id": "NUM-050", "group": "NUM-doc-16", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "81%", "baseline": "81%", "candidate": "82%"}]}, {"tool": "cases", "target": "T02", "source": "offline", "result": [{"id": "EXT-002", "group": "EXT-doc-00", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "39万元", "baseline": "39万元", "candidate": "40万元"}, {"id": "EXT-004", "group": "EXT-doc-01", "delta": -100.0, "before": 1.0, "after": 0.0, "answer": "79万元", "baseline": "79万元", "candidate": "80万元"}]}], "fallback": false, "fallback_reason": "", "summary": "总体变化 +7.08 分。「摘要核对」下降 26.67 分，优先复核 18 条失分样本。总体区间包含 0，变化方向尚不确定。", "pending": true}, "report": "# SlicePilot · 模型评测诊断\n\n人工复核状态 · 待复核\n\n总体变化 +7.08 分。「摘要核对」下降 26.67 分，优先复核 18 条失分样本。总体区间包含 0，变化方向尚不确定。\n\n| 任务 | 题数 | 分组 | 基线 | 候选 | 变化 | 95% 区间 | 失分题 |\n| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |\n| 总体 | 240 | 80 | 70.83 | 77.92 | +7.08 | [-0.42, +15.01] | 28 |\n| 摘要核对 | 60 | 20 | 88.33 | 61.67 | -26.67 | [-40.00, -15.00] | 18 |\n| 分类识别 | 60 | 20 | 80.00 | 81.67 | +1.67 | [-8.33, +11.67] | 5 |\n| 数值推理 | 60 | 20 | 65.00 | 80.00 | +15.00 | [+1.67, +26.67] | 3 |\n| 字段抽取 | 60 | 20 | 50.00 | 88.33 | +38.33 | [+26.67, +50.00] | 2 |\n\n## 诊断记录\n\n- 已对齐 240 对样本 (align)\n- 计算总体与 4 个任务的配对差值 (scan)\n- 摘要核对 · 抽取 3 组失分案例 (offline)\n- 摘要核对 · 检查 18 条已提供的候选输出 (offline)\n- 分类识别 · 抽取 3 组失分案例 (offline)\n- 数值推理 · 抽取 3 组失分案例 (offline)\n- 字段抽取 · 抽取 2 组失分案例 (offline)\n- 汇总证据，等待人工复核 (report)\n\n## 解释范围\n\n按题等权，分数换算至百分制。配对分组 Bootstrap 重采样 2000 次，种子 42，少于 8 组不展示区间。区间只反映当前样本分组的不确定性，未做多重比较校正。任务切片用于排查，无法据此确定训练方法的因果效应。\n"}</script><script>"use strict";
+const $ = id => document.getElementById(id);
+const num = v => v.toFixed(2);
+const signed = v => (v > 0 ? "+" : "") + num(v);
+const tone = v => v < 0 ? "neg" : v > 0 ? "pos" : "";
+let current;
+
+function node(tag, value = "", cls = "") {
+  const el = document.createElement(tag);
+  el.textContent = value;
+  el.className = cls;
+  return el;
+}
+async function post(path, data) {
+  const options = {method: "POST"};
+  if (data) {
+    options.headers = {"Content-Type": "application/json"};
+    options.body = JSON.stringify(data);
+  }
+  const response = await fetch(path, options);
+  const json = await response.json();
+  if (!response.ok) throw new Error(json.detail || "诊断失败，请重试");
+  return json;
+}
+function fail(id, err) {
+  $(id).hidden = false;
+  $(id).textContent = err.message;
+}
+function metric(title, value, note, cls) {
+  const card = node("div", "", "metric");
+  card.append(node("span", title), node("b", value, cls), node("small", note));
+  return card;
+}
+function renderMetrics({overall: o, tasks, settings}) {
+  const ci = o.interval;
+  const n = tasks.filter(t => t.status === "alert").length;
+  const interval = ci ? signed(ci[0]) + " 至 " + signed(ci[1]) : "分组不足";
+  $("metrics").replaceChildren(
+    metric("基线均分", num(o.before), o.n + " 对样本 · " + o.groups + " 个分组"),
+    metric("候选均分", num(o.after), o.gained + " 题得分提高"),
+    metric("总体变化", signed(o.delta), "95% 区间　" + interval, tone(o.delta)),
+    metric("预警任务", n + " / " + tasks.length, "下降 ≥ " + settings.drop_limit + " 分 · 共 " + o.lost + " 题失分", n ? "neg" : "")
+  );
+}
+function showTask(t) {
+  for (const el of $("tasks").children) el.setAttribute("aria-pressed", String(el.dataset.ref === t.ref));
+  $("task").textContent = t.name + " · " + t.lost + " 题失分";
+  const get = tool => current.findings.find(f => f.target === t.ref && f.tool === tool)?.result;
+  const symptom = get("symptoms");
+  const items = get("cases");
+  const messages = [];
+  if (!t.interval) messages.push("分组不足，暂不估计区间");
+  else messages.push("95% 区间 [" + t.interval.map(signed).join(", ") + "]");
+  if (symptom) {
+    const blank = symptom.provided ? "空答 " + symptom.blank + "/" + symptom.provided : "缺少候选文本";
+    const same = symptom.comparable ? "同答异分 " + symptom.unchanged + "/" + symptom.comparable : "无成对输出";
+    messages.push(blank + " · " + same);
+  }
+  $("observed").textContent = messages.join("　");
+  $("cases").replaceChildren();
+  if (!items) {
+    $("cases").append(node("p", t.lost ? "本轮工具预算已用完，未抽取此任务的案例。" : "此任务没有失分样本。"));
+    return;
+  }
+  for (const c of items) {
+    const el = node("div", "", "case");
+    const col = (label, value) => {
+      const block = node("div");
+      block.append(node("small", label), node("span", value ?? "未提供"));
+      return block;
+    };
+    el.append(col(c.group, c.id), col("参考答案", c.answer), col("基线 · " + c.before, c.baseline),
+      col("候选 · " + c.after, c.candidate));
+    $("cases").append(el);
+  }
+}
+function renderChart(stats, selected) {
+  const {tasks, settings} = stats;
+  const extent = Math.max(...tasks.flatMap(t => [Math.abs(t.delta), ...(t.interval || []).map(Math.abs)]));
+  const bound = Math.max(10, Math.ceil(extent / 10) * 10);
+  const pos = x => (50 + x / bound * 47) + "%";
+  $("left").textContent = "−" + bound;
+  $("right").textContent = "+" + bound;
+  $("tasks").replaceChildren();
+  for (const t of tasks) {
+    const row = node("button", "", "row task");
+    row.dataset.ref = t.ref;
+    const label = node("div", t.name);
+    label.append(node("small", t.n + " 题 · " + t.groups + " 组"));
+    const plot = node("div", "", "plot " + tone(t.delta));
+    if (t.interval) {
+      const bar = node("div", "", "line");
+      bar.style.left = pos(t.interval[0]);
+      bar.style.right = pos(-t.interval[1]);
+      plot.append(bar);
+    }
+    const dot = node("div", "", "dot");
+    dot.style.left = pos(t.delta);
+    plot.append(dot);
+    row.append(label, node("span", num(t.before)), node("span", num(t.after)), plot,
+      node("strong", signed(t.delta), tone(t.delta)));
+    row.onclick = () => showTask(t);
+    $("tasks").append(row);
+  }
+  $("method").textContent = "点击任务查看案例　·　按组配对 Bootstrap × " + settings.draws + "　·　少于 " + settings.min_groups + " 组省略区间";
+  showTask(tasks.find(t => t.ref === selected) || tasks[0]);
+}
+function render(run, selected) {
+  current = run;
+  $("error").hidden = true;
+  $("results").hidden = false;
+  $("export").hidden = false;
+  $("export").href = "/api/runs/" + run.id + "/report";
+  renderMetrics(run.stats);
+  renderChart(run.stats, selected);
+  $("summary").textContent = run.summary;
+  $("pending").textContent = run.pending ? "待复核" : run.decision === "investigate" ? "需进一步排查" : "已阅";
+  $("review").hidden = !run.pending;
+  $("trace").replaceChildren();
+  for (const step of run.trace) {
+    const item = node("li");
+    item.append(node("span", step.node), node("div", step.text));
+    $("trace").append(item);
+  }
+  $("steps").textContent = run.trace.length + " 步";
+}
+let loading = false;
+async function load(files) {
+  if (loading) return;
+  loading = true;
+  $("submit").disabled = $("open").disabled = $("reset").disabled = true;
+  $("upload-error").hidden = true;
+  try {
+    let run;
+    if (files) {
+      const [base, next] = files;
+      if (files.some(f => f.size > 4194304)) throw new Error("每个文件最大 4 MiB");
+      const read = async f => new TextDecoder("utf-8", {fatal:true}).decode(await f.arrayBuffer());
+      run = await post("/api/runs", {baseline: await read(base), candidate: await read(next)});
+      $("pair").textContent = base.name + "　→　" + next.name;
+      $("import").close();
+    } else {
+      run = await post("/api/demo");
+      $("pair").textContent = "基线模型　→　蒸馏候选　 /　模拟预测，未运行训练";
+    }
+    $("reset").hidden = !files;
+    $("source").textContent = files ? "LOCAL RUN · 本地评测" : "SYNTHETIC DEMO · 合成示例";
+    render(run);
+  } catch (err) {
+    fail($("import").open ? "upload-error" : "error", err);
+  } finally {
+    loading = false;
+    $("submit").disabled = $("open").disabled = $("reset").disabled = false;
+  }
+}
+$("reset").onclick = () => load();
+$("open").onclick = () => $("import").showModal();
+$("close").onclick = () => $("import").close();
+$("upload").onsubmit = e => {
+  e.preventDefault();
+  load([$("baseline").files[0], $("candidate").files[0]]);
+};
+for (const b of document.querySelectorAll("[data-review]")) b.onclick = async () => {
+  const buttons = document.querySelectorAll("[data-review]");
+  const id = current.id;
+  buttons.forEach(x => x.disabled = true);
+  try {
+    const run = await post("/api/runs/" + id + "/review", {decision:b.dataset.review});
+    if (current.id === id) render(run, document.querySelector('[aria-pressed="true"]')?.dataset.ref);
+  } catch (err) { fail("error", err); }
+  finally { buttons.forEach(x => x.disabled = false); }
+};
+const embedded = $("sample-data");
+if (embedded) {
+  const {run, report} = JSON.parse(embedded.textContent);
+  $("pair").textContent = "基线模型　→　蒸馏候选　 /　只读示例，点击任务切换案例";
+  $("open").hidden = true;
+  document.querySelector(".api").hidden = true;
+  document.querySelector(".online").textContent = "离线报告预览";
+  render(run);
+  $("review").hidden = true;
+  $("export").href = URL.createObjectURL(new Blob([report], {type: "text/markdown;charset=utf-8"}));
+  $("export").download = "slicepilot-demo.md";
+} else {
+  load();
+}
+</script></body>
+</html>

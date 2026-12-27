@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SlicePilot · 模型回归诊断</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#133c38"/>
+      <path d="M6 14 20 7l10 5-14 7z" fill="#aff0bd"/>
+      <path d="m6 20 5-2.5 5 2.5 9-4.5 5 2.5-14 7z" fill="#62cab1"/>
+      <path d="m6 26 5-2.5 5 2.5 9-4.5 5 2.5-14 7z" fill="#fff"/>
+    </svg>SlicePilot</div>
+    <span class="divider"></span><span class="subbrand">评测工作台</span>
+    <span class="online"><i></i>本地离线模式</span>
+    <a class="api" href="/docs" target="_blank" rel="noopener">API 文档 ↗</a>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><div class="eyebrow" id="source">SYNTHETIC DEMO · 合成示例</div>
+        <h1>模型回归诊断</h1><div class="pair" id="pair">正在配对样本…</div></div>
+      <div class="buttons">
+        <button id="reset" hidden>返回示例</button>
+        <a class="button" id="export" hidden>↓ 导出报告</a>
+        <button class="primary" id="open">＋ 导入评测</button>
+      </div>
+    </div>
+    <p class="error" role="alert" id="error" hidden></p>
+    <div id="results" hidden>
+      <div id="metrics"></div>
+      <div class="grid">
+        <div>
+          <section class="box chart"><div class="title"><h2>分任务变化</h2>
+            <span class="hint">● 配对均差　 ━ 95% 区间</span></div>
+            <div class="row labels"><span>任务 / 样本</span><span>基线</span><span>候选</span>
+              <span class="scale"><span id="left"></span><span>0</span><span id="right"></span></span>
+              <span>变化 ↓</span></div><div id="tasks"></div>
+            <div class="foot" id="method"></div>
+          </section>
+          <section class="box evidence"><div class="title"><h2>失分样本</h2><span class="tag" id="task"></span></div>
+            <div id="observed"></div><div id="cases"></div>
+          </section>
+        </div>
+        <aside>
+          <section class="box insight"><div class="title"><h2>诊断结论</h2><span id="pending"></span></div>
+            <p id="summary"></p>
+            <div class="buttons" id="review"><button data-review="acknowledge">确认已阅</button>
+              <button class="primary" data-review="investigate">标记需排查</button></div>
+          </section>
+          <section class="box trail"><div class="title"><h2>执行轨迹</h2><span class="hint" id="steps"></span></div>
+            <ol id="trace"></ol>
+          </section>
+        </aside>
+      </div>
+    </div>
+    <footer>SlicePilot　/　按题等权，百分制。切片结果用于定位问题，不能单独证明训练方法的因果效应。</footer>
+  </main>
+  <dialog id="import">
+    <form id="upload">
+      <div class="title"><h2>导入两次评测</h2><button type="button" class="close" aria-label="关闭" id="close">×</button></div>
+      <p>选择 UTF-8 编码的 JSON 或 JSONL 文件。每个文件最多 4 MiB，样本按 id 配对。</p>
+      <label>基线模型<input required type="file" accept=".json,.jsonl" id="baseline"></label>
+      <label>候选模型<input required type="file" accept=".json,.jsonl" id="candidate"></label>
+      <p>每条记录须有 id 和 0 到 1 的 score 或布尔值 correct。可提供 task、group、answer、prediction。</p>
+      <p><a href="/api/example/baseline">下载基线示例 ↓</a>　<a href="/api/example/candidate">下载候选示例 ↓</a></p>
+      <p class="error" role="alert" id="upload-error" hidden></p>
+      <button id="submit" class="primary">运行诊断 →</button>
+    </form>
+  </dialog>
+</body>
+</html>
